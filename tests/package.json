@@ -10,6 +10,7 @@
     "test:api": "vitest run backend/",
     "test:security": "vitest run security/",
     "test:perf": "vitest run performance/",
+    "pretest:e2e": "npm --prefix ../backend run build",
     "test:e2e": "playwright test"
   },
   "devDependencies": {
