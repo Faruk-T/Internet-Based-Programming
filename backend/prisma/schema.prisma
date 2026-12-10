@@ -1,0 +1,142 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum GameCategory {
+  ATTENTION
+  MEMORY
+  LOGIC
+  LANGUAGE
+}
+
+enum CallStatus {
+  INITIATED
+  COMPLETED
+  BUSY
+  MISSED
+  REJECTED
+}
+
+/// Ebeveyn hesabı — KVKK gereği açık rıza zaman damgası zorunludur.
+model Parent {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  passwordHash  String
+  pinHash       String
+  displayName   String
+  kvkkConsentAt DateTime
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  children         Child[]
+  pairingCodes     PairingCode[]
+  approvedContacts ApprovedContact[]
+  callLogs         CallLog[]
+}
+
+/// Çocuk profili — KVKK veri minimizasyonu: gerçek tam ad veya hassas veri tutulmaz, yalnızca takma ad ve yaş grubu saklanır.
+model Child {
+  id                     String   @id @default(uuid())
+  parentId               String
+  nickname               String
+  ageGroup               String   // örn: "4-6", "7-9"
+  currentDifficultyLevel Int      @default(1) // 1..5
+  consecutiveCorrect     Int      @default(0) // 2-yukarı 1-aşağı algoritması için
+  deviceTokenHash        String?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  parent           Parent            @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  pairingCodes     PairingCode[]
+  approvedContacts ApprovedContact[]
+  gameSessions     GameSession[]
+  screenTimeRule   ScreenTimeRule?
+  callLogs         CallLog[]
+
+  @@index([parentId])
+}
+
+/// 5 dakika geçerli tek kullanımlık 6 haneli QR / cihaz eşleştirme kodu.
+model PairingCode {
+  id        String    @id @default(uuid())
+  parentId  String
+  childId   String
+  code      String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  parent Parent @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  child  Child  @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([code])
+  @@index([childId])
+}
+
+/// Çocuğun tek tıkla arama ekranında görünen ebeveyn onaylı kişi kartları.
+model ApprovedContact {
+  id             String   @id @default(uuid())
+  childId        String
+  targetParentId String
+  displayName    String
+  avatarUrl      String?
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+
+  child        Child  @relation(fields: [childId], references: [id], onDelete: Cascade)
+  targetParent Parent @relation(fields: [targetParentId], references: [id], onDelete: Cascade)
+
+  @@unique([childId, targetParentId])
+  @@index([childId])
+}
+
+/// Uyarlanabilir kişisel gelişim oyun oturumu kaydı (tepki süresi ve doğruluk).
+model GameSession {
+  id              String       @id @default(uuid())
+  childId         String
+  category        GameCategory
+  difficultyLevel Int
+  isCorrect       Boolean
+  reactionTimeMs  Int
+  createdAt       DateTime     @default(now())
+
+  child Child @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId, createdAt])
+  @@index([childId, category])
+}
+
+/// Pozitif ekran geçişi ve günlük kullanım süresi kuralları.
+model ScreenTimeRule {
+  id                 String   @id @default(uuid())
+  childId            String   @unique
+  dailyLimitMinutes  Int      @default(45)
+  usedTodayMinutes   Int      @default(0)
+  bonusMinutesEarned Int      @default(0)
+  lastResetDate      DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  child Child @relation(fields: [childId], references: [id], onDelete: Cascade)
+}
+
+/// Arama meta verisi — KVKK gereği ses/görüntü kesinlikle kaydedilmez, yalnızca istatistiksel süre ve durum tutulur.
+model CallLog {
+  id              String     @id @default(uuid())
+  childId         String
+  parentId        String
+  status          CallStatus
+  setupDurationMs Int?       // < 2000 ms hedefinin ölçümü için
+  startedAt       DateTime   @default(now())
+  endedAt         DateTime?
+
+  child  Child  @relation(fields: [childId], references: [id], onDelete: Cascade)
+  parent Parent @relation(fields: [parentId], references: [id], onDelete: Cascade)
+
+  @@index([childId, startedAt])
+  @@index([parentId, startedAt])
+}
