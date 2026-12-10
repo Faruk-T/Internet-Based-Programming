@@ -134,9 +134,9 @@ jobs:
         if: steps.check_fe.outputs.e2e_exists == 'true'
         run: |
           npm --prefix backend ci
-          npx --prefix backend prisma generate
-          npm --prefix tests install
-          npx --prefix tests playwright install --with-deps chromium
+          npm --prefix backend run prisma:generate
+          npm --prefix tests ci
+          (cd tests && npx playwright install --with-deps chromium)
 
       - name: Execute End-to-End Playwright Suite
         if: steps.check_fe.outputs.e2e_exists == 'true'
