@@ -7,7 +7,10 @@ import { KioskPinExitModal } from '../components/child/KioskPinExitModal';
 import { PositiveTransitionCard } from '../components/child/PositiveTransitionCard';
 import { SharedCanvasBoard } from '../components/child/SharedCanvasBoard';
 import { SharedMemoryCards } from '../components/child/SharedMemoryCards';
+import { SharedStoryBook } from '../components/child/SharedStoryBook';
 import { SmartWaitActivity } from '../components/child/SmartWaitActivity';
+import { useThemePreference } from '../hooks/useThemePreference';
+import { playTapTone } from '../utils/soundEffects';
 import { AdaptiveGamesView } from './AdaptiveGamesView';
 
 export function ChildKioskPage(props: {
@@ -19,7 +22,8 @@ export function ChildKioskPage(props: {
   const { deviceToken, child, parentToken, onExitKiosk } = props;
   const [contacts, setContacts] = useState<ApprovedContact[]>(child.approvedContacts ?? []);
   const [activeTab, setActiveTab] = useState<'CALL' | 'GAMES'>('CALL');
-  const [coPlayTool, setCoPlayTool] = useState<'CANVAS' | 'MEMORY'>('CANVAS');
+  const [coPlayTool, setCoPlayTool] = useState<'CANVAS' | 'MEMORY' | 'STORY'>('CANVAS');
+  const { theme, toggleTheme } = useThemePreference();
   const [incomingCoPlay, setIncomingCoPlay] = useState<CoPlayPacket | null>(null);
   const [showPinExit, setShowPinExit] = useState(false);
   const [difficulty, setDifficulty] = useState(child.currentDifficultyLevel);
@@ -48,7 +52,14 @@ export function ChildKioskPage(props: {
   };
 
   return (
-    <div data-testid="child-kiosk-page" className="min-h-screen bg-gradient-to-b from-teal-50 to-amber-50 p-4 sm:p-6">
+    <div
+      data-testid="child-kiosk-page"
+      className={`min-h-screen p-4 sm:p-6 transition-colors ${
+        theme === 'dark'
+          ? 'bg-gradient-to-b from-slate-900 to-teal-950'
+          : 'bg-gradient-to-b from-teal-50 to-amber-50'
+      }`}
+    >
       <header className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 rounded-3xl bg-white p-4 shadow-sm">
         <div className="flex items-center gap-3">
           <span className="text-4xl">🌟</span>
@@ -61,6 +72,17 @@ export function ChildKioskPage(props: {
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            data-testid="kiosk-theme-toggle"
+            onClick={() => {
+              playTapTone();
+              toggleTheme();
+            }}
+            className="min-h-[64px] min-w-[64px] rounded-2xl bg-amber-100 px-4 font-bold text-amber-950 hover:bg-amber-200"
+          >
+            {theme === 'dark' ? '☀️ Gündüz' : '🌙 Gece'}
+          </button>
           <button
             type="button"
             onClick={toggleFullscreen}
@@ -128,24 +150,36 @@ export function ChildKioskPage(props: {
               />
             </div>
 
-            <div className="flex gap-3">
+            <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
+                data-testid="coplay-tab-canvas"
                 onClick={() => setCoPlayTool('CANVAS')}
-                className={`min-h-[64px] flex-1 rounded-2xl font-extrabold ${
+                className={`min-h-[64px] rounded-2xl font-extrabold ${
                   coPlayTool === 'CANVAS' ? 'bg-teal-500 text-slate-950' : 'bg-slate-800 text-white'
                 }`}
               >
-                🎨 Ortak Çizim
+                🎨 Çizim
               </button>
               <button
                 type="button"
+                data-testid="coplay-tab-memory"
                 onClick={() => setCoPlayTool('MEMORY')}
-                className={`min-h-[64px] flex-1 rounded-2xl font-extrabold ${
+                className={`min-h-[64px] rounded-2xl font-extrabold ${
                   coPlayTool === 'MEMORY' ? 'bg-indigo-500 text-white' : 'bg-slate-800 text-white'
                 }`}
               >
-                🃏 Ortak Hafıza Kartı
+                🃏 Hafıza
+              </button>
+              <button
+                type="button"
+                data-testid="coplay-tab-story"
+                onClick={() => setCoPlayTool('STORY')}
+                className={`min-h-[64px] rounded-2xl font-extrabold ${
+                  coPlayTool === 'STORY' ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-white'
+                }`}
+              >
+                📖 Hikâye
               </button>
             </div>
 
@@ -155,8 +189,13 @@ export function ChildKioskPage(props: {
                   incomingPacket={incomingCoPlay}
                   onSendPacket={call.sendCoPlayPacket}
                 />
-              ) : (
+              ) : coPlayTool === 'MEMORY' ? (
                 <SharedMemoryCards
+                  incomingPacket={incomingCoPlay}
+                  onSendPacket={call.sendCoPlayPacket}
+                />
+              ) : (
+                <SharedStoryBook
                   incomingPacket={incomingCoPlay}
                   onSendPacket={call.sendCoPlayPacket}
                 />

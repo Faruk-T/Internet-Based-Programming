@@ -6,7 +6,7 @@ import { webrtcApi } from '../api/platformApi';
 export type CallPhase = 'IDLE' | 'RINGING' | 'INCOMING' | 'CONNECTED' | 'SMART_WAIT';
 
 export interface CoPlayPacket {
-  kind: 'DRAW' | 'CLEAR_CANVAS' | 'MEMORY_FLIP' | 'MEMORY_RESET';
+  kind: 'DRAW' | 'CLEAR_CANVAS' | 'MEMORY_FLIP' | 'MEMORY_RESET' | 'STORY_PAGE';
   payload?: Record<string, unknown>;
 }
 
