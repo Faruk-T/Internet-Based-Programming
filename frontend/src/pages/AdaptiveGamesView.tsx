@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { adaptiveApi } from '../api/platformApi';
 import { AdaptiveTask, GameCategory } from '../api/types';
+import { ConfettiBurst } from '../components/child/ConfettiBurst';
+import {
+  playGentleTryAgain,
+  playLevelUpFanfare,
+  playSuccessChime,
+} from '../utils/soundEffects';
 
 const CATEGORIES: Array<{ id: GameCategory; title: string; emoji: string }> = [
   { id: 'ATTENTION', title: 'Dikkat', emoji: '🎯' },
@@ -45,6 +51,7 @@ export function AdaptiveGamesView(props: {
   const [task, setTask] = useState<AdaptiveTask | null>(null);
   const [level, setLevel] = useState(initialLevel);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [celebrating, setCelebrating] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const startedAtRef = useRef<number>(performance.now());
 
@@ -82,10 +89,18 @@ export function AdaptiveGamesView(props: {
       startedAtRef.current = performance.now();
 
       if (res.adaptive.adjustment === 'UP') {
+        playLevelUpFanfare();
+        setCelebrating(true);
         setFeedback(`Harika! Seviye ${res.adaptive.nextLevel}'e yükseldin! (${reactionTimeMs} ms)`);
       } else if (res.adaptive.adjustment === 'DOWN') {
+        playGentleTryAgain();
         setFeedback(`Sorun değil! Seviye ${res.adaptive.nextLevel} ile devam edelim.`);
       } else {
+        if (isCorrect) {
+          playSuccessChime();
+        } else {
+          playGentleTryAgain();
+        }
         setFeedback(
           isCorrect
             ? `Doğru cevap! (${reactionTimeMs} ms) — Seri: ${res.adaptive.nextConsecutiveCorrect}/2`
@@ -103,6 +118,7 @@ export function AdaptiveGamesView(props: {
 
   return (
     <div data-testid="adaptive-games-view" className="space-y-5">
+      <ConfettiBurst active={celebrating} onDone={() => setCelebrating(false)} />
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {CATEGORIES.map((cat) => (
           <button
