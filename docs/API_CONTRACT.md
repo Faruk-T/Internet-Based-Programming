@@ -64,14 +64,14 @@
 - `GET /api/calls/:childId?limit=25` *(Parent Auth)* — Çocuğun arama metadata kayıtları, Akıllı Bekleme tetiklenme sayısı ve `< 2000 ms` kurulum SLA başarı yüzdesi.
 - `PATCH /api/calls/:callId/setup-metrics` *(Child veya Parent Auth — IDOR korumalı)* — Body: `{ "setupDurationMs": 1240 }` — Gerçek WebRTC bağlantı kurulum süresini kaydeder.
 
-## 8. KVKK Veri Yönetimi ve Cihaz Güvenliği (`/api/privacy`)
+## 9. KVKK Veri Yönetimi ve Cihaz Güvenliği (`/api/privacy`)
 - `GET /api/privacy/summary` *(Parent Auth)* — 6698 sayılı KVKK şeffaflık özeti (medya kaydı kapalı, tutulan metadata sayıları).
 - `DELETE /api/privacy/children/:childId/history` *(Parent Auth)* — Body: `{ "pin": "1234" }` — Çocuğa ait oyun ve arama geçmişini kalıcı siler (Unutulma Hakkı).
 - `POST /api/privacy/children/:childId/revoke-device` *(Parent Auth)* — Kayıp/değişen çocuk tabletinin eşleşmesini anında iptal eder.
 
 ---
 
-## 9. WebSocket (Socket.IO) Sinyalizasyon Event'leri
+## 10. WebSocket (Socket.IO) Sinyalizasyon Event'leri
 
 Bağlantı: `io('http://localhost:4000', { auth: { token: '<jwt_or_device_token>' } })`
 
