@@ -61,6 +61,9 @@ jobs:
       - name: Enforce <= 300 Lines Per File Rule
         run: node scripts/check-line-limit.mjs
 
+      - name: Run Static Lint & KVKK Policy Gate
+        run: node scripts/lint-qa-gates.mjs
+
       - name: Install Backend Dependencies
         working-directory: backend
         run: npm ci
