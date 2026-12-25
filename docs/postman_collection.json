@@ -194,54 +194,59 @@
         },
         {
           "name": "GET Next Adaptive Task",
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{deviceToken}}" }],
-            "url": "{{baseUrl}}/api/adaptive/next-task?category=ATTENTION"
-          }
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{deviceToken}}" }], "url": "{{baseUrl}}/api/adaptive/next-task?category=ATTENTION" }
+        },
+        {
+          "name": "GET Smart-Wait Mini Task",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{deviceToken}}" }], "url": "{{baseUrl}}/api/adaptive/smart-wait-task" }
         },
         {
           "name": "POST Submit Adaptive Game Result",
           "request": {
             "method": "POST",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{deviceToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"category\": \"ATTENTION\",\n  \"isCorrect\": true,\n  \"reactionTimeMs\": 2800\n}"
-            },
+            "header": [{ "key": "Authorization", "value": "Bearer {{deviceToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"category\": \"ATTENTION\",\n  \"isCorrect\": true,\n  \"reactionTimeMs\": 2800\n}" },
             "url": "{{baseUrl}}/api/adaptive/submit"
           }
         },
         {
           "name": "GET ScreenTime Status",
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{deviceToken}}" }],
-            "url": "{{baseUrl}}/api/screentime/{{childId}}"
-          }
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{deviceToken}}" }], "url": "{{baseUrl}}/api/screentime/{{childId}}" }
         },
         {
           "name": "POST Claim Positive Transition Bonus (+5 min)",
           "request": {
             "method": "POST",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{deviceToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
-            ],
+            "header": [{ "key": "Authorization", "value": "Bearer {{deviceToken}}" }, { "key": "Content-Type", "value": "application/json" }],
             "body": { "mode": "raw", "raw": "{\n  \"bonusMinutes\": 5\n}" },
             "url": "{{baseUrl}}/api/screentime/{{childId}}/bonus"
           }
         },
         {
           "name": "GET Parent 14-Day Analytics Dashboard",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{parentToken}}" }], "url": "{{baseUrl}}/api/analytics/{{childId}}" }
+        }
+      ]
+    },
+    {
+      "name": "5. KVKK Privacy & Device Revocation",
+      "item": [
+        {
+          "name": "GET KVKK Data Minimization Summary",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{parentToken}}" }], "url": "{{baseUrl}}/api/privacy/summary" }
+        },
+        {
+          "name": "DELETE Child Game & Call History (Right to Erasure)",
           "request": {
-            "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{parentToken}}" }],
-            "url": "{{baseUrl}}/api/analytics/{{childId}}"
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{parentToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"pin\": \"1234\"\n}" },
+            "url": "{{baseUrl}}/api/privacy/children/{{childId}}/history"
           }
+        },
+        {
+          "name": "POST Revoke Lost/Replaced Child Device",
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{parentToken}}" }], "url": "{{baseUrl}}/api/privacy/children/{{childId}}/revoke-device" }
         }
       ]
     }

@@ -1,13 +1,14 @@
 import bcrypt from 'bcryptjs';
-import { CallStatus, GameCategory, PrismaClient } from '@prisma/client';
+import { CallStatus, GameCategory } from '@prisma/client';
+import { prisma } from '../src/config/prisma';
 
-const prisma = new PrismaClient();
-
-async function main() {
+async function main(): Promise<void> {
   console.log('[Seed] Initializing demo data for development and testing...');
 
-  const passwordHash = await bcrypt.hash('DemoPass123!', 10);
-  const pinHash = await bcrypt.hash('1234', 10);
+  const [passwordHash, pinHash] = await Promise.all([
+    bcrypt.hash('DemoPass123!', 10),
+    bcrypt.hash('1234', 10),
+  ]);
 
   const mother = await prisma.parent.upsert({
     where: { email: 'anne@example.com' },
