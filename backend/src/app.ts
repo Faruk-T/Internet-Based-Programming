@@ -11,6 +11,7 @@ import { contactsRouter } from './modules/contacts/contacts.routes';
 import { adaptiveRouter } from './modules/adaptive/adaptive.routes';
 import { screenTimeRouter } from './modules/screentime/screentime.routes';
 import { analyticsRouter } from './modules/analytics/analytics.routes';
+import { privacyRouter } from './modules/privacy/privacy.routes';
 
 export function createApp() {
   const app = express();
@@ -51,6 +52,7 @@ export function createApp() {
   app.use('/api/adaptive', adaptiveRouter);
   app.use('/api/screentime', screenTimeRouter);
   app.use('/api/analytics', analyticsRouter);
+  app.use('/api/privacy', privacyRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Endpoint not found' });

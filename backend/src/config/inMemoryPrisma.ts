@@ -26,6 +26,28 @@ export function createInMemoryPrismaClient(): PrismaClient {
         memoryStore.gameSessions.set(record.id, record);
         return { ...record };
       },
+      async createMany({ data }: AnyObj) {
+        const items = Array.isArray(data) ? data : [data];
+        for (const item of items) {
+          await client.gameSession.create({ data: item });
+        }
+        return { count: items.length };
+      },
+      async count({ where }: AnyObj = {}) {
+        return Array.from(memoryStore.gameSessions.values()).filter((s) =>
+          matchesWhere(s, where)
+        ).length;
+      },
+      async deleteMany({ where }: AnyObj = {}) {
+        let count = 0;
+        for (const [id, session] of memoryStore.gameSessions.entries()) {
+          if (matchesWhere(session, where)) {
+            memoryStore.gameSessions.delete(id);
+            count += 1;
+          }
+        }
+        return { count };
+      },
       async findMany({ where, orderBy }: AnyObj = {}) {
         const list = Array.from(memoryStore.gameSessions.values()).filter((s) =>
           matchesWhere(s, where)
@@ -122,6 +144,27 @@ export function createInMemoryPrismaClient(): PrismaClient {
         for (const [id, log] of memoryStore.callLogs.entries()) {
           if (matchesWhere(log, where)) {
             memoryStore.callLogs.set(id, { ...log, ...data });
+            count += 1;
+          }
+        }
+        return { count };
+      },
+      async createMany({ data }: AnyObj) {
+        const items = Array.isArray(data) ? data : [data];
+        for (const item of items) {
+          await client.callLog.create({ data: item });
+        }
+        return { count: items.length };
+      },
+      async count({ where }: AnyObj = {}) {
+        return Array.from(memoryStore.callLogs.values()).filter((c) => matchesWhere(c, where))
+          .length;
+      },
+      async deleteMany({ where }: AnyObj = {}) {
+        let count = 0;
+        for (const [id, log] of memoryStore.callLogs.entries()) {
+          if (matchesWhere(log, where)) {
+            memoryStore.callLogs.delete(id);
             count += 1;
           }
         }
