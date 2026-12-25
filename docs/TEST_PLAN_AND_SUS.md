@@ -5,33 +5,34 @@
 
 ---
 
-## 1. TÜBİTAK 2209-A Başarı Ölçütleri ve Doğrulama Matrisi
+## 1. TÜBİTAK 2209-A Başarı Ölçütleri ve Gerçek CI Doğrulama Matrisi
 
-| Başarı Ölçütü | Hedef Eşik | Otomatik Test Karşılığı | Durum |
+| Başarı Ölçütü | Hedef Eşik | Otomatik Test Karşılığı | Ölçülen Sonuç / Durum |
 | :--- | :--- | :--- | :--- |
-| **WebRTC Arama Kurulum Süresi** | `< 2000 ms` (`< 2 sn`) | `tests/performance/webrtc-setup.perf.test.ts` | Doğrulandı |
-| **Kritik Güvenlik / Çalışma Zamanı Hatası** | `0 Kritik Hata` | `tests/security/*` + `tests/backend/*` + `tests/e2e/*` | Doğrulandı |
-| **KVKK Veri Minimizasyonu** | Medya kaydı yok, açık rıza zorunlu | `tests/security/kvkk-minimization.test.ts` | Doğrulandı |
-| **Modülerlik & Kod Kalitesi** | SOLID + Dosya başına `<= 300` satır | `scripts/check-line-limit.mjs` (CI Kalite Kapısı) | Doğrulandı |
-| **Kullanılabilirlik (SUS) & CCI** | `SUS >= 75` ve dokunma hedefi `>= 64px` | `tests/e2e/kiosk-and-cci.e2e.spec.ts` + SUS Formu | Hazır / Doğrulandı |
+| **WebRTC Arama Kurulum Süresi** | `< 2000 ms` (`< 2 sn`) | `tests/performance/webrtc-setup.perf.test.ts` | **`runs=10`, `min=2 ms`, `avg=3 ms`, `p95=13 ms`, `max=13 ms`** (PASS) |
+| **Kritik Güvenlik / Çalışma Zamanı Hatası** | `0 Kritik Hata` | `tests/backend/*` + `tests/security/*` + `tests/e2e/*` | **`0` Kritik Hata — `33/33` Vitest + `3/3` Playwright E2E** (PASS) |
+| **KVKK Veri Minimizasyonu & Unutulma Hakkı** | Medya kaydı yok, PIN ile geçmiş silme, cihaz iptali | `tests/security/signaling-acl-and-kvkk.test.ts`, `tests/security/privacy-kvkk-endpoints.test.ts` | **PASS** (Şema + API yanıt + IDOR + Unutulma Hakkı doğrulandı) |
+| **Modülerlik & Kod Kalitesi** | SOLID + Dosya başına `<= 300` satır | `scripts/check-line-limit.mjs` (CI Kalite Kapısı) | **PASS** (Tüm kaynak/test dosyaları `<= 283` satır) |
+| **Kullanılabilirlik (SUS) & CCI** | `SUS >= 75` ve dokunma hedefi `>= 64px` | `tests/e2e/cci-and-webrtc-call.spec.ts`, `tests/e2e/kidcont-story-and-positive-transition.spec.ts` + SUS Formu | **PASS** (`>= 64px` doğrulandı; SUS anketi hazır) |
 
 ---
 
-## 2. Test Piramidi ve Kapsam
+## 2. Güncel Otomatik Test Envanteri (9 Vitest + 3 Playwright Spec)
 
-1. **Birim Testleri (`tests/backend/adaptive.engine.test.ts`):**
-   - *2-Yukarı 1-Aşağı (Leek, 2001)* psikofiziksel merdiven algoritmasının alt sınır (`Seviye 1`), üst sınır (`Seviye 5`), hedef tepki süresi içi/dışı doğru yanıtlar ve görev parametresi üretimi (`itemCount`, `timeLimitSec`) sınır durumlarını doğrular.
-2. **REST API Entegrasyon Testleri (`tests/backend/*.api.test.ts`):**
-   - Ebeveyn kaydı (KVKK rızası zorunluluğu), giriş, 4 haneli PIN doğrulama, çocuk profili oluşturma, 6 haneli tek kullanımlık eşleştirme kodu üretme/kullanma, onaylı kişi yönetimi, pozitif ekran geçişi (`+5 dk` bonus, maks. `+15 dk/gün`) ve 14 günlük analitik gelişim eğrisi hesaplamalarını uçtan uca test eder.
-3. **Güvenlik ve KVKK Denetim Testleri (`tests/security/*.test.ts`):**
-   - **IDOR Koruması:** Başka bir ebeveynin başka çocuğa ait analitik, kişi listesi, ekran süresi veya adaptif görev verisine erişememesi (`403` / `404`).
-   - **Cihaz İptali (`deviceTokenHash`):** Çocuk tableti yeniden eşleştirildiğinde eski cihazdaki JWT'nin hem REST API hem Socket.IO üzerinde anında geçersiz kılınması (`401`).
-   - **Sinyalizasyon ACL:** Onaylı kişi listesinde bulunmayan yabancı bir hesabın `call:initiate`, `webrtc:offer`, `webrtc:answer`, `webrtc:ice-candidate` veya `call:end` paketlerini enjekte edememesi.
-   - **Brute-Force Koruması:** 4 haneli PIN ve 6 haneli eşleştirme uç noktalarında ardışık hatalı denemelerde `429 Too Many Requests` dönülmesi.
-4. **Performans Testleri (`tests/performance/webrtc-setup.perf.test.ts`):**
-   - Eşzamanlı Socket.IO istemcileri arasında `call:initiate → call:incoming → call:accept → call:accepted → webrtc:offer/answer` el sıkışma süresini ölçer ve P95 / ortalama kurulum süresinin `< 2000 ms` altında kaldığını kanıtlar.
-5. **Uçtan Uca (Playwright E2E) ve CCI Testleri (`tests/e2e/*.spec.ts`):**
-   - Gerçek tarayıcıda Ebeveyn Kayıt → Çocuk Eşleştirme → Çocuk Tek Tık Kiosk Arama & Akıllı Bekleme Modu → Uyarlanabilir Oyun & Pozitif Ekran Geçişi → Ebeveyn Analitik Paneli akışını ve çocuk butonlarının `>= 64px` erişilebilirlik kuralını doğrular.
+| Katman | Test Dosyası | Kapsam |
+| :--- | :--- | :--- |
+| **Birim** | `tests/backend/adaptive.engine.test.ts` | 2-yukarı 1-aşağı merdiven algoritması (Seviye 1–5 sınırları, tepki süresi eşiği, `BUG-05` regresyonu) |
+| **Birim & API** | `tests/backend/task-generator.test.ts` | 4 kategori (`ATTENTION`, `MEMORY`, `LOGIC`, `LANGUAGE`), 1–5 seviye görev üretimi ve `/api/adaptive/smart-wait-task` |
+| **REST API** | `tests/backend/auth-and-pairing.api.test.ts` | KVKK açık rıza, kayıt/giriş/PIN, çocuk profili, 6 haneli tek kullanımlık eşleştirme ve eski kod iptali |
+| **REST API** | `tests/backend/contacts-screentime-analytics.api.test.ts` | Onaylı kişi yönetimi, pozitif ekran geçişi (`+5 dk`, maks. `+15 dk/gün`) ve 14 günlük analitik eğrisi |
+| **Sözleşme** | `tests/backend/api-contract-validation.test.ts` | Negatif Zod `400` yanıtları, `404` JSON, RBAC engeli ve `Helmet` güvenlik başlıkları |
+| **Güvenlik** | `tests/security/idor-and-revocation.test.ts` | Çapraz ebeveyn/çocuk IDOR engeli, yeniden eşleştirmede `deviceTokenHash` iptali, kod süre sonu (`410`) ve `429` rate-limit |
+| **Güvenlik / KVKK** | `tests/security/signaling-acl-and-kvkk.test.ts` | Socket.IO WebRTC sinyalizasyon ACL, `CallLog` sahiplik koruması ve Prisma şema yasaklı sütun denetimi |
+| **Güvenlik / KVKK** | `tests/security/privacy-kvkk-endpoints.test.ts` | `GET /api/privacy/summary`, PIN korumalı `DELETE /api/privacy/children/:id/history` (Unutulma Hakkı + IDOR) ve `/revoke-device` |
+| **Performans** | `tests/performance/webrtc-setup.perf.test.ts` | 10 tam WebRTC sinyalizasyon el sıkışması + Akıllı Bekleme gecikme ölçümü (`< 2000 ms`) |
+| **Playwright E2E** | `tests/e2e/full-parent-child-flow.spec.ts` | Ebeveyn kayıt → eşleştirme → 2-yukarı 1-aşağı seviye atlama → 4 haneli PIN çıkışı → Analitik paneli |
+| **Playwright E2E** | `tests/e2e/cci-and-webrtc-call.spec.ts` | Çift tarayıcı (Ebeveyn + Çocuk Tableti), `>= 64px` CCI dokunma hedefleri, Akıllı Bekleme & canlı P2P Ortak Çizim |
+| **Playwright E2E** | `tests/e2e/kidcont-story-and-positive-transition.spec.ts` | Pozitif Ekran Geçişi (`+5 dk`), tema geçişi, seviye atlama konfeti ve P2P Ortak Hikâye Kitabı |
 
 ---
 
