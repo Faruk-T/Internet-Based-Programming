@@ -42,7 +42,31 @@ export function buildAccountDelegates(getClient: () => AnyObj) {
         const found = Array.from(memoryStore.parents.values()).find(
           (p) => (where.id && p.id === where.id) || (where.email && p.email === where.email)
         );
-        return found ? pickFields(found as AnyObj, select) : null;
+        if (!found) return null;
+        const result = pickFields(found as AnyObj, select);
+        if (select?.children) {
+          const childSelect = typeof select.children === 'object' ? select.children.select : undefined;
+          result.children = Array.from(memoryStore.children.values())
+            .filter((c) => c.parentId === found.id)
+            .map((c) => {
+              const projected = pickFields(c as AnyObj, childSelect);
+              if (childSelect?._count) {
+                projected._count = {
+                  gameSessions: Array.from(memoryStore.gameSessions.values()).filter(
+                    (s) => s.childId === c.id
+                  ).length,
+                  callLogs: Array.from(memoryStore.callLogs.values()).filter(
+                    (l) => l.childId === c.id
+                  ).length,
+                  approvedContacts: Array.from(memoryStore.approvedContacts.values()).filter(
+                    (ac) => ac.childId === c.id
+                  ).length,
+                };
+              }
+              return projected;
+            });
+        }
+        return result;
       },
       async create({ data, select }: AnyObj) {
         const now = new Date();
@@ -58,6 +82,17 @@ export function buildAccountDelegates(getClient: () => AnyObj) {
         };
         memoryStore.parents.set(record.id, record);
         return pickFields(record as AnyObj, select);
+      },
+      async upsert({ where, update, create }: AnyObj) {
+        const existing = Array.from(memoryStore.parents.values()).find(
+          (p) => (where.id && p.id === where.id) || (where.email && p.email === where.email)
+        );
+        if (existing) {
+          const updated: Parent = { ...existing, ...update, updatedAt: new Date() };
+          memoryStore.parents.set(updated.id, updated);
+          return { ...updated };
+        }
+        return getClient().parent.create({ data: create });
       },
     },
 
